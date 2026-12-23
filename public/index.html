@@ -66,6 +66,14 @@
       background: var(--card);
     }
 
+    .keepalive-box {
+      margin-bottom: 10px;
+    }
+
+    .keepalive-box .total-value.expired {
+      color: #f87171;
+    }
+
     .total-label {
       color: var(--muted);
       font-size: 0.92rem;
@@ -387,6 +395,13 @@
   <main>
     <h1>선택 뒷봉 현황</h1>
     <p class="sub">항목을 눌러 상담시작·상담완료하세요. 화면은 자동으로 갱신됩니다.</p>
+    <div class="total-box keepalive-box">
+      <span class="total-label">서버 유지시간</span>
+      <div class="total-side">
+        <span class="total-value" id="keepaliveTime">15:00</span>
+        <button type="button" class="summary-btn" id="keepaliveBtn">시간연장</button>
+      </div>
+    </div>
     <div class="summary-boxes" id="summaryBoxes"></div>
     <div class="rows" id="list"></div>
     <p class="error" id="error"></p>
@@ -397,6 +412,10 @@
     const listEl = document.getElementById('list');
     const summaryBoxesEl = document.getElementById('summaryBoxes');
     const errorEl = document.getElementById('error');
+    const keepaliveTimeEl = document.getElementById('keepaliveTime');
+    const keepaliveBtn = document.getElementById('keepaliveBtn');
+    const KEEPALIVE_MS = 15 * 60 * 1000;
+    let keepaliveEndsAt = Date.now() + KEEPALIVE_MS;
     let busy = false;
     let prevStatuses = null;
     let state = null;
@@ -989,9 +1008,25 @@
       act(id, action);
     });
 
+    function renderKeepalive() {
+      const remainingSec = Math.max(0, Math.ceil((keepaliveEndsAt - Date.now()) / 1000));
+      const m = Math.floor(remainingSec / 60);
+      const s = remainingSec % 60;
+      keepaliveTimeEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      keepaliveTimeEl.classList.toggle('expired', remainingSec === 0);
+    }
+
+    keepaliveBtn.addEventListener('click', () => {
+      keepaliveEndsAt = Date.now() + KEEPALIVE_MS;
+      renderKeepalive();
+      load();
+    });
+
+    renderKeepalive();
     load();
     setInterval(load, 2000);
     setInterval(() => {
+      renderKeepalive();
       if (!state) return;
       const now = Date.now();
       document.querySelectorAll('[data-elapsed-id]').forEach((el) => {
